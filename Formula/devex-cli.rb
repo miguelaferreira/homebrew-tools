@@ -1,41 +1,55 @@
 class DevexCli < Formula
   desc "Automating development gruntwork"
   homepage "https://miguelaferreira.gitbook.io/devex/devex-cli/overview"
-  url "https://github.com/miguelaferreira/devex-cli/releases/download/v1.2.8/all-files-v1.2.8.tar.gz"
-  sha256 "8fa0edf2ba6172d1c042d9edb318e331eccb4a43cde69322f250259378b82709"
-  license "MIT-Modern-Variant"
-  head "https://github.com/miguelaferreira/devex-cli.git", branch: "main"
+  license "Unlicense"
 
-  conflicts_with "miguelaferreira/tools/devex-cli-jdk", because: "devex-cli-jdk also ships a devex executable"
+  livecheck do
+    url :stable
+    strategy :github_latest
+  end
 
-  def install
-    is_os_supported = OS.mac? || OS.linux?
-    raise "Unsupported OS" unless is_os_supported
-
-    os = OS.mac? ? "macOS" : "Linux"
-    arch = Hardware::CPU.arm? ? "arm64" : "amd64"
-
-    # No native binary is built for macOS on Intel (amd64): the release matrix
-    # ships Linux amd64, Linux arm64, and macOS arm64 only. Fail early with a
-    # clear message instead of a confusing missing-file error from shasum.
-    if OS.mac? && arch == "amd64"
-      odie <<~EOS
-        devex-cli does not ship a native binary for macOS on Intel (amd64).
-        Supported native targets are macOS arm64, Linux amd64, and Linux arm64.
-        On an Intel Mac, install the JVM formula instead:
-          brew install miguelaferreira/tools/devex-cli-jdk
-      EOS
+  on_macos do
+    on_arm do
+      url "https://github.com/miguelaferreira/devex-cli/releases/download/v1.2.12/devex-macOS-arm64-v1.2.12"
+      sha256 "522dd28485cb7837f566cfde2662169593fdd8d2728e248639407ce889bf0535"
     end
 
-    binary = "devex-#{os}-#{arch}-v#{version}"
-    system "shasum", "-c", "#{binary}.sha256sum"
-    mv binary, "devex"
-    bin.install "devex"
+    # There is no native macOS Intel binary. The (arm64) url below only lets the formula load
+    # on Intel Macs, where `disable!` refuses the install and points to the JVM build.
+    on_intel do
+      url "https://github.com/miguelaferreira/devex-cli/releases/download/v1.2.12/devex-macOS-arm64-v1.2.12"
+      sha256 "522dd28485cb7837f566cfde2662169593fdd8d2728e248639407ce889bf0535"
 
-    ohai "🤓 Read the documentation on devex-cli gitbook 📘 at https://miguelaferreira.gitbook.io/devex/devex-cli/overview"
+      disable! date:    "2026-01-01",
+               because: "has no native build for Intel Macs; use miguelaferreira/tools/devex-cli-jdk instead"
+    end
+  end
+
+  on_linux do
+    on_arm do
+      url "https://github.com/miguelaferreira/devex-cli/releases/download/v1.2.12/devex-Linux-arm64-v1.2.12"
+      sha256 "e7bd58e9ae16c81d56db109818d62eb0980bb9f939fe0bccc8b9f4caccdb0bad"
+    end
+    on_intel do
+      url "https://github.com/miguelaferreira/devex-cli/releases/download/v1.2.12/devex-Linux-amd64-v1.2.12"
+      sha256 "c447df7a4c0d23d91d3e8f2747316d61a92a0bbc3370f4f2e041c816a1405c32"
+    end
+  end
+
+  conflicts_with "miguelaferreira/tools/devex-cli-jdk", because: "both install a `devex` executable"
+
+  def install
+    # The download is the standalone native executable, named after its release asset.
+    bin.install Dir["devex-*"].first => "devex"
+  end
+
+  def caveats
+    <<~EOS
+      Documentation: https://miguelaferreira.gitbook.io/devex/devex-cli/overview
+    EOS
   end
 
   test do
-    assert_match version, shell_output("#{bin}/devex -V").strip
+    assert_match version.to_s, shell_output("#{bin}/devex -V")
   end
 end
