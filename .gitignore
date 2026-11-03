@@ -1,0 +1,11 @@
+# Release source archives and other downloads must never be committed
+# (the devex-cli release workflow used to drop vX.Y.Z.tar.gz in the repo root).
+*.tar.gz
+*.tgz
+*.zip
+*.sha256sum
+
+# Homebrew test-bot output
+*.bottle.*
+*.bottle.json
+steps_output.txt
