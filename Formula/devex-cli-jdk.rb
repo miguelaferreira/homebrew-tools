@@ -25,7 +25,14 @@ class DevexCliJdk < Formula
     jar = Dir["build/libs/devex-*-all.jar"].first
     odie "shadow jar not found in build/libs" if jar.nil?
     libexec.install jar
-    bin.write_jar_script libexec/File.basename(jar), "devex", java_version: "25"
+    # Always run on openjdk@25: the jar targets Java 25 (class file 69), so an older
+    # JAVA_HOME exported by the user must not take precedence (write_jar_script's would).
+    java_home = Language::Java.java_home("25")
+    (bin/"devex").write <<~SH
+      #!/bin/bash
+      export JAVA_HOME="#{java_home}"
+      exec "${JAVA_HOME}/bin/java" -jar "#{libexec/File.basename(jar)}" "$@"
+    SH
   end
 
   def caveats
