@@ -10,16 +10,16 @@ class GitlabClone < Formula
 
     if OS.mac?
       system "shasum", "-c", "gitlab-clone-macOS-v#{version}.sha256sum"
-      cp "gitlab-clone-macOS-v#{version}", "#{bin}/gitlab-clone"
+      cp "gitlab-clone-macOS-v#{version}", bin/"gitlab-clone"
     end
 
     if OS.linux?
       system "shasum", "-c", "gitlab-clone-Linux-v#{version}.sha256sum"
-      cp "gitlab-clone-Linux-v#{version}", "#{bin}/gitlab-clone"
+      cp "gitlab-clone-Linux-v#{version}", bin/"gitlab-clone"
     end
   end
 
   test do
-    system "#{bin}/gitlab-clone", "--version"
+    system bin/"gitlab-clone", "--version"
   end
 end
