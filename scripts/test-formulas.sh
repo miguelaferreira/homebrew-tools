@@ -3,9 +3,10 @@
 # Run the same checks CI does against the devex formulas on this machine:
 # brew style, brew audit --strict, install, brew test and uninstall.
 #
-#   scripts/test-formulas.sh [--offline] [formula...]
+#   scripts/test-formulas.sh [--offline] [--no-lint] [formula...]
 #
-# Defaults to devex-cli and devex-cli-jdk. --offline skips `brew audit --online`.
+# Defaults to devex-cli and devex-cli-jdk. --offline skips `brew audit --online`;
+# --no-lint skips style and audit (install and test only).
 # The formulas conflict with each other (both ship `devex`), so they are installed
 # one at a time and removed again; the script refuses to run if either is installed.
 
@@ -14,11 +15,13 @@ set -euo pipefail
 die() { echo "error: $*" >&2; exit 1; }
 
 online=(--online)
+lint=1
 formulas=()
 for arg in "$@"; do
   case "${arg}" in
     --offline) online=() ;;
-    -h|--help) sed -n '3,10p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --no-lint) lint=0 ;;
+    -h|--help) sed -n '3,11p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) die "unknown option ${arg}" ;;
     *) formulas+=("${arg}") ;;
   esac
@@ -66,9 +69,11 @@ for formula in "${formulas[@]}"; do
   echo
   echo "##### ${name}"
 
-  if ! run brew style "${name}" || ! run brew audit --strict ${online[@]+"${online[@]}"} "${name}"; then
-    failures+=("${formula}: style/audit")
-    continue
+  if [[ "${lint}" -eq 1 ]]; then
+    if ! run brew style "${name}" || ! run brew audit --strict ${online[@]+"${online[@]}"} "${name}"; then
+      failures+=("${formula}: style/audit")
+      continue
+    fi
   fi
 
   install_args=()

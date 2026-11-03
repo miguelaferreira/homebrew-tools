@@ -1,23 +1,32 @@
-name: brew test-bot
+name: Tests
+
 on:
   push:
     branches:
       - main
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test-bot:
-    strategy:
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+  # Style and audit every formula in the tap (devex-cli, devex-cli-jdk, gitlab-clone).
+  lint:
+    runs-on: ubuntu-latest
     steps:
       - name: Set up Homebrew
         id: set-up-homebrew
-        uses: Homebrew/actions/setup-homebrew@master
+        # Homebrew/actions has no major-version tags: pin to a commit (tag 2026.11.02.1).
+        uses: Homebrew/actions/setup-homebrew@c262868c096d909fc278daa87ed9772967331ea3 # 2026.11.02.1
 
       - name: Cache Homebrew Bundler RubyGems
         id: cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ steps.set-up-homebrew.outputs.gems-path }}
           key: ${{ runner.os }}-rubygems-${{ steps.set-up-homebrew.outputs.gems-hash }}
@@ -27,15 +36,59 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true'
         run: brew install-bundler-gems
 
-      - run: brew test-bot --only-cleanup-before
+      - name: brew style
+        run: brew style "${TAP}"
+        env:
+          TAP: ${{ steps.set-up-homebrew.outputs.tap-name }}
 
-      - run: brew test-bot --only-setup
+      - name: brew audit
+        run: brew audit --strict --online --tap="${TAP}"
+        env:
+          TAP: ${{ steps.set-up-homebrew.outputs.tap-name }}
 
-      - run: brew test-bot --only-tap-syntax
+  # Install and test the devex formulas on Linux amd64 and macOS arm64.
+  # (No bottles are built: the formulas ship upstream binaries or build from source.)
+  install:
+    needs: lint
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Set up Homebrew
+        id: set-up-homebrew
+        uses: Homebrew/actions/setup-homebrew@c262868c096d909fc278daa87ed9772967331ea3 # 2026.11.02.1
 
-      - name: Upload bottles as artifact
-        if: always() && github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v4
-        with:
-          name: bottles
-          path: '*.bottle.*'
+      - name: Select formulae to test
+        id: select
+        run: |
+          # Test everything on pushes/manual runs; on PRs only what the PR touches.
+          formulae="devex-cli devex-cli-jdk"
+          if [[ "${EVENT_NAME}" == "pull_request" ]]; then
+            changed="$(git diff --name-only "origin/${BASE_REF}" HEAD)"
+            selected=""
+            if grep -qE '^(scripts/test-formulas\.sh|\.github/workflows/tests\.yml)$' <<<"${changed}"; then
+              selected="${formulae}"
+            else
+              for f in ${formulae}; do
+                if grep -qx "Formula/${f}.rb" <<<"${changed}"; then
+                  selected="${selected} ${f}"
+                fi
+              done
+            fi
+            formulae="${selected# }"
+          fi
+          echo "formulae=${formulae}" >>"${GITHUB_OUTPUT}"
+          echo "Formulae to test: ${formulae:-none}"
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+
+      # style/audit already ran in the lint job
+      - name: Install and test (${{ steps.select.outputs.formulae }})
+        if: steps.select.outputs.formulae != ''
+        run: scripts/test-formulas.sh --no-lint ${FORMULAE}
+        env:
+          FORMULAE: ${{ steps.select.outputs.formulae }}
