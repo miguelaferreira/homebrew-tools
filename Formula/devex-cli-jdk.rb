@@ -1,8 +1,8 @@
 class DevexCliJdk < Formula
   desc "Automating development gruntwork"
   homepage "https://miguelaferreira.gitbook.io/devex/devex-cli/overview"
-  url "https://github.com/miguelaferreira/devex-cli/archive/refs/tags/v1.2.14.tar.gz"
-  sha256 "329a423f1371627312a39645c342a61b147781df3ee943e1616e5221310ff0cb"
+  url "https://github.com/miguelaferreira/devex-cli/archive/refs/tags/v1.2.15.tar.gz"
+  sha256 "6fb1d66e12574f40df9f9fe973305f5dfd53201644bbb99280b60e95b0365297"
   license "MIT-Modern-Variant"
 
   livecheck do
