@@ -1,8 +1,8 @@
 class DevexCli < Formula
   desc "Automating development gruntwork"
   homepage "https://miguelaferreira.gitbook.io/devex/devex-cli/overview"
-  url "https://github.com/miguelaferreira/devex-cli/releases/download/v1.2.15/all-files-v1.2.15.tar.gz"
-  sha256 "38da7727131731ccd2ab8d27d38abfe0c824ac5a988459a2f26432710eccdab8"
+  url "https://github.com/miguelaferreira/devex-cli/releases/download/v1.2.16/all-files-v1.2.16.tar.gz"
+  sha256 "67548ea405b620882d0908df90fb72cf5152f859696b2600d47d1b9520f0937f"
   license "MIT-Modern-Variant"
   head "https://github.com/miguelaferreira/devex-cli.git", branch: "main"
 
